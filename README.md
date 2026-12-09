@@ -92,7 +92,7 @@ The first three are one task each. The fourth is shared: each member owns the pr
 
 | # | Owner | Task | DevOps practices they own | Branch | Status |
 |---|-------|------|---------------------------|--------|--------|
-| 1 | Om Swami | Git and GitHub | Issues board, Dependabot, release tags, final docs and demo | `main` + `feature/git-setup` | Repo created and code pushed; rest to do |
+| 1 | Om Swami | Git and GitHub | Issues board, Dependabot, release tags, final docs and demo | `main` + `feature/git-setup` | Repo, `.gitignore`, templates and Dependabot done; collaborators, branch protection, board, release and demo to do |
 | 2 | Aryan Chavan | Docker | Config via environment variables, no secrets in git, health check, persistent volumes | `feature/docker` | To do |
 | 3 | Vaibhavi Kumbhare | CI/CD with GitHub Actions | Automated lint and build on every PR, image publishing, GitHub Secrets, status badge | `feature/cicd` | To do |
 
@@ -108,16 +108,17 @@ The first three are one task each. The fourth is shared: each member owns the pr
 Version control and repository setup:
 
 - [x] Create the private repository and push the initial code and README.
-- [ ] Add a `.gitignore` (editor files, OS files, local config) and push it.
-- [ ] Add a pull request template and a `CODEOWNERS` file.
+- [x] Add a `.gitignore` (editor files, OS files, local config) and push it.
+- [x] Add a pull request template and a `CODEOWNERS` file.
 - [ ] Add the two teammates as collaborators (Settings → Collaborators).
 - [ ] Protect `main`: require a pull request and one approval, and require the CI check from Task 3 to pass before merging.
 - [ ] Review and merge the pull requests from Tasks 2 and 3.
 
 DevOps practices and integration:
 
+- [x] Add an issue template (`.github/ISSUE_TEMPLATE/task.md`) for the Issues board.
 - [ ] Track the work on a GitHub Issues / Projects board (one issue per task).
-- [ ] Enable Dependabot (`.github/dependabot.yml`) to keep GitHub Actions and Docker base images up to date.
+- [x] Enable Dependabot (`.github/dependabot.yml`) to keep GitHub Actions and Docker base images up to date.
 - [ ] Tag a release (`v1.0`) once Docker and CI/CD are merged and working.
 - [ ] Final README pass and the demo: clone, `docker compose up`, open a PR, show CI passing.
 

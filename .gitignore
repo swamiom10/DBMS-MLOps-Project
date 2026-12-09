@@ -1,0 +1,24 @@
+# Local secrets and environment files
+.env
+*.local
+
+# Editor / IDE
+.vscode/
+.idea/
+*.swp
+
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Logs and temp files
+*.log
+*.tmp
+
+# Files uploaded by users while testing (the sample PDFs already in the repo stay tracked)
+storage/notes/note_*.pdf
+Storage/notes/note_*.pdf
+
+# Docker volumes / local overrides
+docker-compose.override.yml
