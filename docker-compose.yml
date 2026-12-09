@@ -27,7 +27,9 @@ services:
       # runs once, the first time the database volume is created
       - ./schema.sql:/docker-entrypoint-initdb.d/schema.sql:ro
     healthcheck:
-      test: ["CMD-SHELL", "mysqladmin ping -h localhost -uroot -p\"$$MYSQL_ROOT_PASSWORD\" --silent"]
+      # -h 127.0.0.1 forces TCP. MySQL's temporary first-run server only listens on a
+      # socket, so a socket check (-h localhost) would report healthy too early.
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p\"$$MYSQL_ROOT_PASSWORD\" --silent"]
       interval: 5s
       timeout: 5s
       retries: 20
