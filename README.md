@@ -2,6 +2,16 @@
 
 A PHP + MySQL web app where students can upload, browse, download and rate PDF study notes. Uploaded notes go through admin moderation before they become visible to everyone. Built as a DBMS course project.
 
+## Team
+
+| Member | Role | DevOps task |
+|--------|------|-------------|
+| **Om Swami** ([@swamiom10](https://github.com/swamiom10)) | Repository owner | Task 1: Git and GitHub setup |
+| **Aryan Chavan** | Developer | Task 2: Docker |
+| **Vaibhavi Kumbhare** | Developer | Task 3: CI/CD with GitHub Actions |
+
+Each member does their task on their own branch and **pushes it to GitHub** through a pull request (see [DevOps tasks](#devops-tasks)).
+
 ## Features
 
 - **Accounts**: register and log in (passwords are hashed, sessions track the user and role).
@@ -68,6 +78,69 @@ The code uses these tables (no SQL dump is included in the repo yet):
 5. Open `http://localhost/Project_dbms/` in your browser.
 
 > **Note:** the code requires `config/db.php` (lowercase) while the folder is named `Config`. That works on Windows but fails on case-sensitive systems such as Linux. Rename the folder to `config` if you deploy there.
+
+## DevOps tasks
+
+The goal is to take the app from "runs on one laptop" to a repeatable Git, GitHub, Docker and CI/CD workflow. Every task ends with a push to GitHub.
+
+| # | Owner | Task | Branch | Status |
+|---|-------|------|--------|--------|
+| 1 | Om Swami | Git and GitHub setup | `main` + `feature/git-setup` | Repo created and code pushed; branch rules and `.gitignore` still to do |
+| 2 | Aryan Chavan | Docker | `feature/docker` | To do |
+| 3 | Vaibhavi Kumbhare | CI/CD with GitHub Actions | `feature/cicd` | To do |
+
+### Task 1: Git and GitHub setup (Om Swami)
+
+- [x] Create the private repository and push the initial code and README.
+- [ ] Add a `.gitignore` (editor files, OS files, local config) and push it.
+- [ ] Add the two teammates as collaborators (Settings → Collaborators).
+- [ ] Protect `main`: require a pull request and one approval, and require the CI check from Task 3 to pass before merging.
+- [ ] Review and merge the pull requests from Tasks 2 and 3.
+
+### Task 2: Docker (Aryan Chavan)
+
+Planned files, all pushed to branch `feature/docker`:
+
+- `Dockerfile`: a PHP + Apache image (for example `php:8.2-apache`) with the `mysqli` extension, copying the project into `/var/www/html`.
+- `docker-compose.yml`: two services, `web` (the app on port 8080) and `db` (MySQL with a named volume), plus a volume for `Storage/notes` so uploads survive restarts.
+- `schema.sql`: the table definitions, loaded by the `db` service on first start.
+- `.dockerignore`: keep `.git` and local files out of the image.
+- Change `Config/db.php` to read host, user, password and database from environment variables, falling back to the current XAMPP defaults.
+- Fix the `Config` / `config` case mismatch so the image works on Linux.
+
+Done when `docker compose up --build` starts the app at `http://localhost:8080` and you can register, upload and download a note.
+
+### Task 3: CI/CD with GitHub Actions (Vaibhavi Kumbhare)
+
+Planned files, all pushed to branch `feature/cicd`:
+
+- `.github/workflows/ci.yml`, run on every push and pull request to `main`:
+  1. Check out the code.
+  2. Lint every PHP file with `php -l`.
+  3. Build the Docker image from Task 2 to confirm it still builds.
+- `.github/workflows/cd.yml` (optional, after CI works): on a push to `main`, build the image and publish it to GitHub Container Registry (`ghcr.io`).
+- Add a CI status badge to this README.
+
+Done when a pull request shows the CI check running and passing on GitHub.
+
+### Git workflow for everyone
+
+1. Set your own identity once per clone so your commits carry your name:
+   ```
+   git config user.name "Your Name"
+   git config user.email "your-github-noreply-or-email"
+   ```
+2. Never commit directly to `main`. Create a branch from the latest `main`:
+   ```
+   git checkout main && git pull
+   git checkout -b feature/<task-name>
+   ```
+3. Make small commits with clear messages (for example `Add Dockerfile for PHP and Apache`).
+4. Push your branch and open a pull request on GitHub:
+   ```
+   git push -u origin feature/<task-name>
+   ```
+5. Wait for the CI check and one teammate's review, then merge into `main`.
 
 ## Notes
 
