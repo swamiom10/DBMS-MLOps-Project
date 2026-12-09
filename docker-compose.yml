@@ -1,0 +1,38 @@
+services:
+  web:
+    build: .
+    container_name: dbms-mlops-web
+    ports:
+      - "8080:80"
+    environment:
+      DB_HOST: db
+      DB_USER: root
+      DB_PASSWORD: root123
+      DB_NAME: student_notes_db
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - notes_storage:/var/www/html/Storage/notes
+
+  db:
+    image: mysql:8.0
+    container_name: dbms-mlops-db
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: root123
+      MYSQL_DATABASE: student_notes_db
+    ports:
+      - "3307:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-proot123"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  mysql_data:
+  notes_storage:
