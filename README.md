@@ -1,16 +1,18 @@
 # Student Notes Sharing System
 
+![CI](https://github.com/swamiom10/DBMS-MLOps-Project/actions/workflows/ci.yml/badge.svg)
+
 A PHP + MySQL web app where students can upload, browse, download and rate PDF study notes. Uploaded notes go through admin moderation before they become visible to everyone. Built as a DBMS course project.
 
 ## Team
 
 | Member | Role | DevOps task |
 |--------|------|-------------|
-| **Om Swami** ([@swamiom10](https://github.com/swamiom10)) | Repository owner, integration lead | Task 1: Git and GitHub, plus project-wide DevOps practices |
-| **Aryan Chavan** | Developer | Task 2: Docker |
-| **Vaibhavi Kumbhare** | Developer | Task 3: CI/CD with GitHub Actions |
+| **Om Swami** ([@swamiom10](https://github.com/swamiom10)) | Repository owner, integration lead | Git and GitHub, plus project-wide DevOps practices |
+| **Aryan Chavan** | Developer | Docker (review and extend) |
+| **Vaibhavi Kumbhare** | Developer | CI/CD with GitHub Actions (review and extend) |
 
-Each member does their task on their own branch and **pushes it to GitHub** through a pull request (see [DevOps tasks](#devops-tasks)).
+The DevOps setup is implemented on `main` (see [DevOps implementation](#devops-implementation)). Any further work from the team goes on a feature branch and is merged through a pull request.
 
 ## Features
 
@@ -32,8 +34,13 @@ Each member does their task on their own branch and **pushes it to GitHub** thro
 ## Project structure
 
 ```
-Config/db.php      Database connection and session start
-Storage/notes/     Uploaded PDF files
+config/db.php      Database connection (reads DB_* environment variables) and session start
+storage/notes/     Uploaded PDF files
+schema.sql         Database tables and sample subjects
+Dockerfile         PHP 8.2 + Apache image
+docker-compose.yml App + MySQL + phpMyAdmin
+.env.example       Template for local Docker settings
+.github/           Workflows (CI, CD), Dependabot, PR and issue templates, CODEOWNERS
 index.php          Landing page
 register.php       Sign up
 login.php          Log in
@@ -50,126 +57,118 @@ test.php           Quick check that PHP is running
 
 ## Database
 
-The connection settings are in [Config/db.php](Config/db.php):
+The connection settings are in [config/db.php](config/db.php). Each value comes from an environment variable, falling back to the XAMPP default:
 
-| Setting  | Default            |
-|----------|--------------------|
-| Host     | `localhost`        |
-| User     | `root`             |
-| Password | *(empty)*          |
-| Database | `student_notes_db` |
+| Setting  | Environment variable | Default            |
+|----------|----------------------|--------------------|
+| Host     | `DB_HOST`            | `localhost`        |
+| User     | `DB_USER`            | `root`             |
+| Password | `DB_PASSWORD`        | *(empty)*          |
+| Database | `DB_NAME`            | `student_notes_db` |
 
-The code uses these tables (no SQL dump is included in the repo yet):
+The tables are defined in [schema.sql](schema.sql):
 
-| Table       | Columns used by the code                                                       |
+| Table       | Columns                                                                        |
 |-------------|--------------------------------------------------------------------------------|
-| `users`     | `user_id`, `name`, `email`, `password`, `role` (`admin` or a normal user)      |
+| `users`     | `user_id`, `name`, `email`, `password`, `role` (`admin` or `student`), `created_at` |
 | `subjects`  | `subject_id`, `subject_name`, `semester`                                       |
 | `notes`     | `note_id`, `user_id`, `subject_id`, `title`, `description`, `file_path`, `status` (`pending` / `approved` / `rejected`), `uploaded_at` |
-| `ratings`   | `user_id`, `note_id`, `rating`, `review` (unique on `user_id` + `note_id`)     |
-| `downloads` | `user_id`, `note_id`                                                           |
+| `ratings`   | `rating_id`, `user_id`, `note_id`, `rating` (1-5), `review`, `created_at` (unique on `user_id` + `note_id`) |
+| `downloads` | `download_id`, `user_id`, `note_id`, `downloaded_at`                           |
 
-## Running locally
+## Running with Docker (recommended)
+
+You need [Docker Desktop](https://www.docker.com/products/docker-desktop/).
+
+```
+git clone https://github.com/swamiom10/DBMS-MLOps-Project.git
+cd DBMS-MLOps-Project
+docker compose up --build
+```
+
+- App: http://localhost:8080
+- phpMyAdmin: http://localhost:8081 (user `notes_user`, password `notes_pass` by default)
+
+The database tables and some sample subjects are created automatically on first start. To change the passwords, copy `.env.example` to `.env` and edit it (`.env` is ignored by git).
+
+To make an account an admin (so it can approve notes):
+
+```
+docker compose exec db mysql -uroot -proot_pass student_notes_db -e "UPDATE users SET role='admin' WHERE email='you@example.com';"
+```
+
+If you set `DB_ROOT_PASSWORD` in `.env`, use that instead of `root_pass`. Stop the app with `docker compose down`; add `-v` to also delete the database and uploads.
+
+## Running with XAMPP
 
 1. Install [XAMPP](https://www.apachefriends.org/) and start **Apache** and **MySQL**.
 2. Copy or clone this project into `C:\xampp\htdocs\Project_dbms`.
-3. Open phpMyAdmin (`http://localhost/phpmyadmin`), create a database named `student_notes_db`, and create the tables above.
-4. Add some rows to `subjects`, and set one user's `role` to `admin` to be able to moderate notes.
+3. Open phpMyAdmin (`http://localhost/phpmyadmin`) and import [schema.sql](schema.sql). It creates the `student_notes_db` database, the tables and some sample subjects.
+4. Register an account on the site, then set that user's `role` to `admin` in phpMyAdmin to be able to moderate notes.
 5. Open `http://localhost/Project_dbms/` in your browser.
 
-> **Note:** the code requires `config/db.php` (lowercase) while the folder is named `Config`. That works on Windows but fails on case-sensitive systems such as Linux. Rename the folder to `config` if you deploy there.
+## DevOps implementation
 
-## DevOps tasks
+The project has four DevOps goals. All of them are implemented on `main`.
 
-The project has four DevOps goals:
+| # | Goal | Where it lives |
+|---|------|----------------|
+| 1 | Git and GitHub for version control | This repository, `.github/` (PR and issue templates, CODEOWNERS), `.gitignore` |
+| 2 | Docker for containerization | `Dockerfile`, `docker-compose.yml`, `schema.sql`, `.dockerignore`, `.env.example` |
+| 3 | CI/CD pipeline with GitHub Actions | `.github/workflows/ci.yml`, `.github/workflows/cd.yml` |
+| 4 | Relevant DevOps practices | See [DevOps practices](#devops-practices) |
 
-1. Git and GitHub for version control.
-2. Docker for application containerization.
-3. A CI/CD pipeline using GitHub Actions.
-4. Integration of relevant DevOps practices into the project.
+### 1. Git and GitHub
 
-The first three are one task each. The fourth is shared: each member owns the practices in their own area, and Om integrates everything at the end. Every task ends with a push to GitHub through a pull request.
+- Private repository on GitHub, with all three members as collaborators.
+- `.gitignore` keeps secrets (`.env`), editor files and test uploads out of the repo.
+- Pull request template, issue template and `CODEOWNERS` (every change is routed to the repo owner for review).
+- Branch-based workflow with pull requests (see [Git workflow](#git-workflow)).
 
-| # | Owner | Task | DevOps practices they own | Branch | Status |
-|---|-------|------|---------------------------|--------|--------|
-| 1 | Om Swami | Git and GitHub | Issues board, Dependabot, release tags, final docs and demo | `main` + `feature/git-setup` | Repo, `.gitignore`, templates and Dependabot done; collaborators, branch protection, board, release and demo to do |
-| 2 | Aryan Chavan | Docker | Config via environment variables, no secrets in git, health check, persistent volumes | `feature/docker` | To do |
-| 3 | Vaibhavi Kumbhare | CI/CD with GitHub Actions | Automated lint and build on every PR, image publishing, GitHub Secrets, status badge | `feature/cicd` | To do |
+### 2. Docker
 
-### Suggested order of work
+- `Dockerfile`: PHP 8.2 + Apache with the `mysqli` extension, and PHP upload limits raised to match the app's 5 MB PDF limit.
+- `docker-compose.yml`: three services, `web` (the app, port 8080), `db` (MySQL 8) and `phpmyadmin` (port 8081).
+- `schema.sql` is loaded automatically the first time the database starts, and adds some sample subjects.
+- Named volumes keep the database and the uploaded PDFs when containers are recreated.
+- The `web` container waits until the database passes its health check.
 
-1. Om adds the collaborators and pushes `.gitignore`, the PR template and CODEOWNERS.
-2. Aryan (Docker) and Vaibhavi (lint workflow) work in parallel.
-3. Merge Docker first, then CD (the CD workflow needs the `Dockerfile`).
-4. Om finishes the integration work: Dependabot, release tag, final README and the demo.
+### 3. CI/CD with GitHub Actions
 
-### Task 1: Git and GitHub (Om Swami)
+| Workflow | Runs on | What it does |
+|----------|---------|--------------|
+| `ci.yml` | every push and pull request to `main` | Lints every PHP file with `php -l`; validates `docker-compose.yml`; builds the Docker image |
+| `cd.yml` | every push to `main` | Builds the image and publishes it to GitHub Container Registry as `ghcr.io/swamiom10/dbms-mlops-project` (tags `latest` and the commit SHA) |
 
-Version control and repository setup:
+The CD workflow logs in with the built-in `GITHUB_TOKEN`, so no secret is stored in the repo.
 
-- [x] Create the private repository and push the initial code and README.
-- [x] Add a `.gitignore` (editor files, OS files, local config) and push it.
-- [x] Add a pull request template and a `CODEOWNERS` file.
-- [ ] Add the two teammates as collaborators (Settings → Collaborators).
-- [ ] Protect `main`: require a pull request and one approval, and require the CI check from Task 3 to pass before merging.
-- [ ] Review and merge the pull requests from Tasks 2 and 3.
+### DevOps practices
 
-DevOps practices and integration:
+- **Version control discipline**: feature branches, pull requests, a PR template, code owners.
+- **Configuration through the environment**: the app reads `DB_*` variables; nothing is hard-coded for Docker.
+- **No secrets in git**: only `.env.example` is committed; `.env` is ignored. Pipeline credentials come from GitHub.
+- **Infrastructure as code**: the whole stack (app, database, phpMyAdmin, volumes) is defined in `docker-compose.yml` and `schema.sql`.
+- **Automated checks on every change**: a PHP syntax error or a broken Docker build fails CI.
+- **Automated delivery**: every merge to `main` produces a new container image.
+- **Health checks and persistence**: the app starts only when the database is ready; data survives restarts.
+- **Dependency updates**: Dependabot opens weekly pull requests for GitHub Actions and Docker base images.
+- **Visible status**: the CI badge at the top of this README.
 
-- [x] Add an issue template (`.github/ISSUE_TEMPLATE/task.md`) for the Issues board.
-- [ ] Track the work on a GitHub Issues / Projects board (one issue per task).
-- [x] Enable Dependabot (`.github/dependabot.yml`) to keep GitHub Actions and Docker base images up to date.
-- [ ] Tag a release (`v1.0`) once Docker and CI/CD are merged and working.
-- [ ] Final README pass and the demo: clone, `docker compose up`, open a PR, show CI passing.
+### Still to do on GitHub (settings only)
 
-### Task 2: Docker (Aryan Chavan)
+- [x] Add the teammates as collaborators.
+- [ ] Protect `main`: Settings → Branches → require a pull request and the **CI** status check.
+- [ ] Create a Projects board and one issue per task (using the issue template).
+- [ ] Tag a release `v1.0` after the first green CI run.
 
-Planned files, all pushed to branch `feature/docker`:
-
-- `Dockerfile`: a PHP + Apache image (for example `php:8.2-apache`) with the `mysqli` extension, copying the project into `/var/www/html`.
-- `docker-compose.yml`: two services, `web` (the app on port 8080) and `db` (MySQL with a named volume), plus a volume for `Storage/notes` so uploads survive restarts.
-- `schema.sql`: the table definitions, loaded by the `db` service on first start.
-- `.dockerignore`: keep `.git` and local files out of the image.
-- Change `Config/db.php` to read host, user, password and database from environment variables, falling back to the current XAMPP defaults.
-- Fix the `Config` / `config` case mismatch so the image works on Linux.
-
-DevOps practices in this task:
-
-- **Configuration through the environment**: no hard-coded database credentials; values come from `.env` (kept out of git) with a committed `.env.example`.
-- **No secrets in git**: only `.env.example` is committed, never `.env`.
-- **Health check**: the web container waits until the database is healthy before starting.
-- **Persistent data**: named volumes keep the database and uploaded PDFs across restarts.
-
-Done when `docker compose up --build` starts the app at `http://localhost:8080` and you can register, upload and download a note.
-
-### Task 3: CI/CD with GitHub Actions (Vaibhavi Kumbhare)
-
-Planned files, all pushed to branch `feature/cicd`:
-
-- `.github/workflows/ci.yml`, run on every push and pull request to `main`:
-  1. Check out the code.
-  2. Lint every PHP file with `php -l`.
-  3. Build the Docker image from Task 2 to confirm it still builds.
-- `.github/workflows/cd.yml` (optional, after CI works): on a push to `main`, build the image and publish it to GitHub Container Registry (`ghcr.io`).
-- Add a CI status badge to this README.
-
-DevOps practices in this task:
-
-- **Automated checks on every pull request**: a broken PHP file or a failing Docker build blocks the merge.
-- **Automated image publishing**: every push to `main` produces a versioned image in GitHub Container Registry.
-- **Secrets handled by GitHub**: the workflows use the built-in `GITHUB_TOKEN`; any other secret goes in GitHub Secrets, never in the repo.
-- **Visible status**: a CI badge at the top of this README.
-
-Done when a pull request shows the CI check running and passing on GitHub.
-
-### Git workflow for everyone
+### Git workflow
 
 1. Set your own identity once per clone so your commits carry your name:
    ```
    git config user.name "Your Name"
    git config user.email "your-github-noreply-or-email"
    ```
-2. Never commit directly to `main`. Create a branch from the latest `main`:
+2. Do not commit directly to `main`. Create a branch from the latest `main`:
    ```
    git checkout main && git pull
    git checkout -b feature/<task-name>
@@ -183,5 +182,7 @@ Done when a pull request shows the CI check running and passing on GitHub.
 
 ## Notes
 
-- `Config/db.php` uses the default XAMPP root account with no password. Change this before exposing the app anywhere beyond your own machine.
-- The PDFs in `Storage/notes/` are sample uploads.
+- Without Docker, `config/db.php` falls back to the default XAMPP root account with no password. Change this before exposing the app anywhere beyond your own machine.
+- The default passwords in `docker-compose.yml` are for local development only. Set your own in `.env` for anything else.
+- The folders are lowercase (`config`, `storage`) because the code refers to them that way and Linux (including Docker) is case-sensitive.
+- The sample PDFs in `storage/notes/` are example uploads.

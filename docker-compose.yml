@@ -1,0 +1,47 @@
+services:
+  web:
+    build: .
+    ports:
+      - "8080:80"
+    environment:
+      DB_HOST: db
+      DB_USER: ${DB_USER:-notes_user}
+      DB_PASSWORD: ${DB_PASSWORD:-notes_pass}
+      DB_NAME: ${DB_NAME:-student_notes_db}
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      # keep uploaded PDFs when the container is recreated
+      - notes_data:/var/www/html/storage/notes
+
+  db:
+    image: mysql:8.0
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-root_pass}
+      MYSQL_DATABASE: ${DB_NAME:-student_notes_db}
+      MYSQL_USER: ${DB_USER:-notes_user}
+      MYSQL_PASSWORD: ${DB_PASSWORD:-notes_pass}
+    volumes:
+      - db_data:/var/lib/mysql
+      # runs once, the first time the database volume is created
+      - ./schema.sql:/docker-entrypoint-initdb.d/schema.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -uroot -p\"$$MYSQL_ROOT_PASSWORD\" --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  # Optional: browse the database at http://localhost:8081
+  phpmyadmin:
+    image: phpmyadmin:5
+    ports:
+      - "8081:80"
+    environment:
+      PMA_HOST: db
+    depends_on:
+      - db
+
+volumes:
+  notes_data:
+  db_data:
