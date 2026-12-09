@@ -6,7 +6,7 @@ A PHP + MySQL web app where students can upload, browse, download and rate PDF s
 
 | Member | Role | DevOps task |
 |--------|------|-------------|
-| **Om Swami** ([@swamiom10](https://github.com/swamiom10)) | Repository owner | Task 1: Git and GitHub setup |
+| **Om Swami** ([@swamiom10](https://github.com/swamiom10)) | Repository owner, integration lead | Task 1: Git and GitHub, plus project-wide DevOps practices |
 | **Aryan Chavan** | Developer | Task 2: Docker |
 | **Vaibhavi Kumbhare** | Developer | Task 3: CI/CD with GitHub Actions |
 
@@ -81,21 +81,45 @@ The code uses these tables (no SQL dump is included in the repo yet):
 
 ## DevOps tasks
 
-The goal is to take the app from "runs on one laptop" to a repeatable Git, GitHub, Docker and CI/CD workflow. Every task ends with a push to GitHub.
+The project has four DevOps goals:
 
-| # | Owner | Task | Branch | Status |
-|---|-------|------|--------|--------|
-| 1 | Om Swami | Git and GitHub setup | `main` + `feature/git-setup` | Repo created and code pushed; branch rules and `.gitignore` still to do |
-| 2 | Aryan Chavan | Docker | `feature/docker` | To do |
-| 3 | Vaibhavi Kumbhare | CI/CD with GitHub Actions | `feature/cicd` | To do |
+1. Git and GitHub for version control.
+2. Docker for application containerization.
+3. A CI/CD pipeline using GitHub Actions.
+4. Integration of relevant DevOps practices into the project.
 
-### Task 1: Git and GitHub setup (Om Swami)
+The first three are one task each. The fourth is shared: each member owns the practices in their own area, and Om integrates everything at the end. Every task ends with a push to GitHub through a pull request.
+
+| # | Owner | Task | DevOps practices they own | Branch | Status |
+|---|-------|------|---------------------------|--------|--------|
+| 1 | Om Swami | Git and GitHub | Issues board, Dependabot, release tags, final docs and demo | `main` + `feature/git-setup` | Repo created and code pushed; rest to do |
+| 2 | Aryan Chavan | Docker | Config via environment variables, no secrets in git, health check, persistent volumes | `feature/docker` | To do |
+| 3 | Vaibhavi Kumbhare | CI/CD with GitHub Actions | Automated lint and build on every PR, image publishing, GitHub Secrets, status badge | `feature/cicd` | To do |
+
+### Suggested order of work
+
+1. Om adds the collaborators and pushes `.gitignore`, the PR template and CODEOWNERS.
+2. Aryan (Docker) and Vaibhavi (lint workflow) work in parallel.
+3. Merge Docker first, then CD (the CD workflow needs the `Dockerfile`).
+4. Om finishes the integration work: Dependabot, release tag, final README and the demo.
+
+### Task 1: Git and GitHub (Om Swami)
+
+Version control and repository setup:
 
 - [x] Create the private repository and push the initial code and README.
 - [ ] Add a `.gitignore` (editor files, OS files, local config) and push it.
+- [ ] Add a pull request template and a `CODEOWNERS` file.
 - [ ] Add the two teammates as collaborators (Settings → Collaborators).
 - [ ] Protect `main`: require a pull request and one approval, and require the CI check from Task 3 to pass before merging.
 - [ ] Review and merge the pull requests from Tasks 2 and 3.
+
+DevOps practices and integration:
+
+- [ ] Track the work on a GitHub Issues / Projects board (one issue per task).
+- [ ] Enable Dependabot (`.github/dependabot.yml`) to keep GitHub Actions and Docker base images up to date.
+- [ ] Tag a release (`v1.0`) once Docker and CI/CD are merged and working.
+- [ ] Final README pass and the demo: clone, `docker compose up`, open a PR, show CI passing.
 
 ### Task 2: Docker (Aryan Chavan)
 
@@ -107,6 +131,13 @@ Planned files, all pushed to branch `feature/docker`:
 - `.dockerignore`: keep `.git` and local files out of the image.
 - Change `Config/db.php` to read host, user, password and database from environment variables, falling back to the current XAMPP defaults.
 - Fix the `Config` / `config` case mismatch so the image works on Linux.
+
+DevOps practices in this task:
+
+- **Configuration through the environment**: no hard-coded database credentials; values come from `.env` (kept out of git) with a committed `.env.example`.
+- **No secrets in git**: only `.env.example` is committed, never `.env`.
+- **Health check**: the web container waits until the database is healthy before starting.
+- **Persistent data**: named volumes keep the database and uploaded PDFs across restarts.
 
 Done when `docker compose up --build` starts the app at `http://localhost:8080` and you can register, upload and download a note.
 
@@ -120,6 +151,13 @@ Planned files, all pushed to branch `feature/cicd`:
   3. Build the Docker image from Task 2 to confirm it still builds.
 - `.github/workflows/cd.yml` (optional, after CI works): on a push to `main`, build the image and publish it to GitHub Container Registry (`ghcr.io`).
 - Add a CI status badge to this README.
+
+DevOps practices in this task:
+
+- **Automated checks on every pull request**: a broken PHP file or a failing Docker build blocks the merge.
+- **Automated image publishing**: every push to `main` produces a versioned image in GitHub Container Registry.
+- **Secrets handled by GitHub**: the workflows use the built-in `GITHUB_TOKEN`; any other secret goes in GitHub Secrets, never in the repo.
+- **Visible status**: a CI badge at the top of this README.
 
 Done when a pull request shows the CI check running and passing on GitHub.
 
