@@ -41,6 +41,7 @@ Dockerfile         PHP 8.2 + Apache image
 docker-compose.yml App + MySQL + phpMyAdmin
 .env.example       Template for local Docker settings
 .github/           Workflows (CI, CD), Dependabot, PR and issue templates, CODEOWNERS
+tests/             End-to-end smoke test run by CI
 index.php          Landing page
 register.php       Sign up
 login.php          Log in
@@ -137,10 +138,26 @@ The project has four DevOps goals. All of them are implemented on `main`.
 
 | Workflow | Runs on | What it does |
 |----------|---------|--------------|
-| `ci.yml` | every push and pull request to `main` | Lints every PHP file with `php -l`; validates `docker-compose.yml`; builds the Docker image |
-| `cd.yml` | every push to `main` | Builds the image and publishes it to GitHub Container Registry as `ghcr.io/swamiom10/dbms-mlops-project` (tags `latest` and the commit SHA) |
+| `ci.yml` | every push and pull request to `main` | Lints every PHP file on PHP 8.1, 8.2 and 8.3; validates `docker-compose.yml`; builds the Docker image; starts the whole stack and runs an end-to-end smoke test. A newer push cancels a run that is still going. |
+| `cd.yml` | every push to `main`, every `v*` tag, or manually | Builds the image and publishes it to GitHub Container Registry as `ghcr.io/swamiom10/dbms-mlops-project`. Pushes to `main` get `latest` and the commit SHA; a tag such as `v1.0` gets that version and the commit SHA. Docker layers are cached between runs. |
 
 The CD workflow logs in with the built-in `GITHUB_TOKEN`, so no secret is stored in the repo.
+
+**Smoke test** (`tests/smoke_test.php`): registers a student and an admin, uploads a PDF, approves it as admin, then checks browse, download and rating. CI runs it on every change. To run it yourself against the Docker app:
+
+```
+docker compose up -d
+php tests/smoke_test.php
+```
+
+It creates a few test accounts and one test note in the database each time it runs. Use `docker compose down -v` afterwards if you want a clean database.
+
+To publish a versioned image, push a version tag:
+
+```
+git tag -a v1.1 -m "v1.1"
+git push origin v1.1
+```
 
 ### DevOps practices
 
@@ -148,8 +165,8 @@ The CD workflow logs in with the built-in `GITHUB_TOKEN`, so no secret is stored
 - **Configuration through the environment**: the app reads `DB_*` variables; nothing is hard-coded for Docker.
 - **No secrets in git**: only `.env.example` is committed; `.env` is ignored. Pipeline credentials come from GitHub.
 - **Infrastructure as code**: the whole stack (app, database, phpMyAdmin, volumes) is defined in `docker-compose.yml` and `schema.sql`.
-- **Automated checks on every change**: a PHP syntax error or a broken Docker build fails CI.
-- **Automated delivery**: every merge to `main` produces a new container image.
+- **Automated checks on every change**: a PHP syntax error, a broken Docker build or a broken user flow (register, upload, approve, download, rate) fails CI.
+- **Automated delivery**: every merge to `main` produces a new container image, and every version tag produces a versioned one.
 - **Health checks and persistence**: the app starts only when the database is ready; data survives restarts.
 - **Dependency updates**: Dependabot opens weekly pull requests for GitHub Actions and Docker base images.
 - **Visible status**: the CI badge at the top of this README.
