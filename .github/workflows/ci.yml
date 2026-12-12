@@ -6,10 +6,22 @@ on:
   pull_request:
     branches: [main]
 
+# A newer push to the same branch or PR cancels the run that is still going.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
 jobs:
   php-lint:
-    name: PHP syntax check
+    name: PHP syntax check (PHP ${{ matrix.php }})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ["8.1", "8.2", "8.3"]
     steps:
       - name: Check out the code
         uses: actions/checkout@v4
@@ -17,7 +29,7 @@ jobs:
       - name: Set up PHP
         uses: shivammathur/setup-php@v2
         with:
-          php-version: "8.2"
+          php-version: ${{ matrix.php }}
 
       - name: Lint every PHP file
         run: find . -name '*.php' -print0 | xargs -0 -n1 php -l
@@ -29,11 +41,36 @@ jobs:
       - name: Check out the code
         uses: actions/checkout@v4
 
-      # These steps are skipped until the Dockerfile from the Docker task is merged.
       - name: Validate docker-compose.yml
-        if: ${{ hashFiles('docker-compose.yml') != '' }}
         run: docker compose config --quiet
 
       - name: Build the image
-        if: ${{ hashFiles('Dockerfile') != '' }}
         run: docker build -t student-notes:ci .
+
+  smoke-test:
+    name: End-to-end smoke test
+    runs-on: ubuntu-latest
+    needs: [php-lint, docker-build]
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@v4
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.2"
+          extensions: curl
+
+      - name: Start the stack (app + database)
+        run: docker compose up --build -d
+
+      - name: Run the smoke test
+        run: php tests/smoke_test.php
+
+      - name: Show container logs if the test failed
+        if: failure()
+        run: docker compose logs --no-color
+
+      - name: Stop the stack
+        if: always()
+        run: docker compose down -v
