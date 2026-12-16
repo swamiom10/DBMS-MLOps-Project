@@ -1,5 +1,5 @@
 # PHP 8.2 + Apache image for the Student Notes Sharing System
-FROM php:8.2-apache
+FROM php:8.6-apache
 
 # The app talks to MySQL through mysqli
 RUN docker-php-ext-install mysqli
